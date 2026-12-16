@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Prezentacja</title>
+<style>
+  :root {
+    --bg: #090D16;
+    --card: rgba(255, 255, 255, 0.05);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #F8FAFC;
+    --muted: #94A3B8;
+    --accent: #38BDF8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at 80% 20%, #131C31 0%, var(--bg) 65%);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    height: 100dvh; overflow: hidden;
+  }
+  /* EKRAN WKLEJANIA JSON */
+  #loader {
+    position: fixed; inset: 0; z-index: 50; background: var(--bg);
+    display: flex; flex-direction: column; gap: 14px; padding: 20px;
+    justify-content: center; max-width: 600px; margin: 0 auto;
+  }
+  #loader h2 { font-size: 1.4rem; color: var(--accent); }
+  #loader p { font-size: 0.9rem; color: var(--muted); }
+  textarea {
+    width: 100%; height: 45dvh; background: #111827; color: #E2E8F0;
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    font-family: monospace; font-size: 0.85rem; resize: none;
+  }
+  .btns { display: flex; gap: 10px; }
+  button {
+    flex: 1; padding: 14px; border: none; border-radius: 12px;
+    font-weight: 700; font-size: 1rem; cursor: pointer;
+  }
+  .btn-primary { background: var(--accent); color: #090D16; }
+  .btn-sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  #err { color: #F87171; font-size: 0.85rem; min-height: 1.2em; }
+
+  /* SLAJDY */
+  #deck { width: 100vw; height: 100dvh; position: relative; user-select: none; }
+  .slide {
+    position: absolute; inset: 0; padding: 7vw;
+    display: flex; flex-direction: column; justify-content: center;
+    opacity: 0; transform: translateY(16px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .slide.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .tag {
+    color: var(--accent); font-size: clamp(0.75rem, 2.5vw, 0.95rem);
+    text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700; margin-bottom: 0.8rem;
+  }
+  h1 {
+    font-weight: 800; letter-spacing: -0.02em;
+    font-size: clamp(1.75rem, 6vw, 3.6rem); line-height: 1.12; margin-bottom: 1.2rem;
+  }
+  p.lead { font-size: clamp(1rem, 3.5vw, 1.5rem); color: var(--muted); line-height: 1.5; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.2rem;
+  }
+  .card h3 { color: var(--accent); font-size: 1.15rem; margin-bottom: 0.4rem; }
+  .card p { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+  ul.bullets { list-style: none; display: grid; gap: 0.85rem; margin-top: 0.6rem; }
+  ul.bullets li {
+    font-size: clamp(1rem, 3.5vw, 1.4rem); padding-left: 1.4rem; position: relative; line-height: 1.4;
+  }
+  ul.bullets li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
+  .kpi { font-size: clamp(3.2rem, 12vw, 6.5rem); font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 0.4rem; }
+  #progress { position: fixed; bottom: 0; left: 0; height: 4px; background: var(--accent); transition: width 0.3s ease; }
+  #counter { position: fixed; bottom: 14px; right: 18px; font-size: 0.85rem; color: var(--muted); }
+  #editBtn {
+    position: fixed; top: 14px; right: 16px; z-index: 20;
+    background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; flex: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <h2>Wklej JSON z Locally AI</h2>
+  <p>Skopiuj całą odpowiedź modelu Qwen i wklej poniżej. Dotyk: 1 palec = dalej, 2 palce = wstecz.</p>
+  <textarea id="raw" placeholder='{"accent":"#38BDF8","slides":[...]}'></textarea>
+  <div id="err"></div>
+  <div class="btns">
+    <button class="btn-primary" onclick="loadFromBox()">▶ Start</button>
+    <button class="btn-sec" onclick="exportHTML()">⬇ Zapisz plik</button>
+  </div>
+</div>
+
+<button id="editBtn" onclick="openLoader()" style="display:none">JSON</button>
+<div id="deck"></div>
+<div id="progress"></div>
+<div id="counter"></div>
+
+<script>
+const EMBEDDED = /*__DATA__*/null/*__END__*/;
+let slides = [];
+let idx = 0;
+
+function extractJSON(str) {
+  const start = str.indexOf('{');
+  const end = str.lastIndexOf('}');
+  if (start === -1 || end === -1) throw new Error('Nie znaleziono nawiasów { } z danymi JSON.');
+  return JSON.parse(str.slice(start, end + 1));
+}
+
+function loadFromBox() {
+  const err = document.getElementById('err');
+  err.textContent = '';
+  try {
+    const data = extractJSON(document.getElementById('raw').value);
+    render(data);
+    document.getElementById('loader').style.display = 'none';
+    document.getElementById('editBtn').style.display = 'block';
+  } catch (e) {
+    err.textContent = 'Błąd JSON (sprawdź czy Qwen nie uciął końca): ' + e.message;
+  }
+}
+
+function openLoader() {
+  document.getElementById('loader').style.display = 'flex';
+}
+
+function exportHTML() {
+  try {
+    const data = extractJSON(document.getElementById('raw').value);
+    const html = document.documentElement.outerHTML.replace(
+      /\/\*__DATA__\*\/.*?\/\*__END__\*\//s,
+      `/*__DATA__*/${JSON.stringify(data)}/*__END__*/`
+    );
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' }));
+    a.download = 'prezentacja.html';
+    a.click();
+  } catch (e) {
+    document.getElementById('err').textContent = 'Najpierw wklej poprawny JSON: ' + e.message;
+  }
+}
+
+function render(data) {
+  slides = data.slides || [];
+  idx = 0;
+  if (data.accent) document.documentElement.style.setProperty('--accent', data.accent);
+  const deck = document.getElementById('deck');
+  deck.innerHTML = slides.map((s, i) => {
+    const tag = s.tag ? `<div class="tag">${s.tag}</div>` : '';
+    const title = `<h1>${s.title || ''}</h1>`;
+    let body = '';
+    if (s.type === 'cover') {
+      body = `${tag}${title}<p class="lead">${s.subtitle || ''}</p>`;
+    } else if (s.type === 'kpi') {
+      body = `${tag}<div class="kpi">${s.kpi || ''}</div>${title}<p class="lead">${s.text || ''}</p>`;
+    } else if (s.type === 'cards') {
+      const cards = (s.cards || []).map(c => `<div class="card"><h3>${c.title}</h3><p>${c.text}</p></div>`).join('');
+      body = `${tag}${title}<div class="cards">${cards}</div>`;
+    } else {
+      const list = (s.bullets || []).map(b => `<li>${b}</li>`).join('');
+      body = `${tag}${title}${s.text ? `<p class="lead">${s.text}</p>` : ''}<ul class="bullets">${list}</ul>`;
+    }
+    return `<section class="slide ${i === 0 ? 'active' : ''}">${body}</section>`;
+  }).join('');
+  updateUI();
+}
+
+function go(step) {
+  const els = document.querySelectorAll('.slide');
+  if (!els.length) return;
+  els[idx].classList.remove('active');
+  idx = Math.max(0, Math.min(els.length - 1, idx + step));
+  els[idx].classList.add('active');
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
+  document.getElementById('progress').style.width = `${((idx + 1) / slides.length) * 100}%`;
+}
+
+// Mysz
+window.addEventListener('mousedown', e => {
+  if (document.getElementById('loader').style.display !== 'none' || e.target.id === 'editBtn') return;
+  if (e.button === 0) go(1);
+  if (e.button === 2) go(-1);
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+// Klawiatura
+window.addEventListener('keydown', e => {
+  if (document.getElementById('loader').style.display !== 'none') return;
+  if (['Space', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); go(1); }
+  if (['ArrowLeft', 'Backspace'].includes(e.code)) { e.preventDefault(); go(-1); }
+});
+
+// Dotyk (1 palec = dalej, 2 palce = wstecz)
+let touchHandled = false;
+window.addEventListener('touchstart', e => {
+  if (document.getElementById('loader').style.display !== 'none') return;
+  if (e.touches.length === 2) { touchHandled = true; go(-1); }
+  else if (e.touches.length === 1) { touchHandled = false; }
+}, { passive: true });
+window.addEventListener('touchend', e => {
+  if (document.getElementById('loader').style.display !== 'none' || e.target.id === 'editBtn') return;
+  if (!touchHandled && e.changedTouches.length === 1 && e.touches.length === 0) {
+    e.preventDefault();
+    go(1);
+  }
+});
+
+if (EMBEDDED) {
+  document.getElementById('loader').style.display = 'none';
+  document.getElementById('editBtn').style.display = 'block';
+  render(EMBEDDED);
+}
+</script>
+</body>
+</html>
