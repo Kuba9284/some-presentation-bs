@@ -1,225 +1,145 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<title>Prezentacja</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Presentation Engine</title>
 <style>
-  :root {
-    --bg: #090D16;
-    --card: rgba(255, 255, 255, 0.05);
-    --border: rgba(255, 255, 255, 0.12);
-    --text: #F8FAFC;
-    --muted: #94A3B8;
-    --accent: #38BDF8;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at 80% 20%, #131C31 0%, var(--bg) 65%);
-    color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-    height: 100dvh; overflow: hidden;
-  }
-  /* EKRAN WKLEJANIA JSON */
-  #loader {
-    position: fixed; inset: 0; z-index: 50; background: var(--bg);
-    display: flex; flex-direction: column; gap: 14px; padding: 20px;
-    justify-content: center; max-width: 600px; margin: 0 auto;
-  }
-  #loader h2 { font-size: 1.4rem; color: var(--accent); }
-  #loader p { font-size: 0.9rem; color: var(--muted); }
-  textarea {
-    width: 100%; height: 45dvh; background: #111827; color: #E2E8F0;
-    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-    font-family: monospace; font-size: 0.85rem; resize: none;
-  }
-  .btns { display: flex; gap: 10px; }
-  button {
-    flex: 1; padding: 14px; border: none; border-radius: 12px;
-    font-weight: 700; font-size: 1rem; cursor: pointer;
-  }
-  .btn-primary { background: var(--accent); color: #090D16; }
-  .btn-sec { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-  #err { color: #F87171; font-size: 0.85rem; min-height: 1.2em; }
-
-  /* SLAJDY */
-  #deck { width: 100vw; height: 100dvh; position: relative; user-select: none; }
-  .slide {
-    position: absolute; inset: 0; padding: 7vw;
-    display: flex; flex-direction: column; justify-content: center;
-    opacity: 0; transform: translateY(16px) scale(0.98);
-    pointer-events: none;
-    transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  .slide.active { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
-  .tag {
-    color: var(--accent); font-size: clamp(0.75rem, 2.5vw, 0.95rem);
-    text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700; margin-bottom: 0.8rem;
-  }
-  h1 {
-    font-weight: 800; letter-spacing: -0.02em;
-    font-size: clamp(1.75rem, 6vw, 3.6rem); line-height: 1.12; margin-bottom: 1.2rem;
-  }
-  p.lead { font-size: clamp(1rem, 3.5vw, 1.5rem); color: var(--muted); line-height: 1.5; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-top: 1rem; }
-  .card {
-    background: var(--card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 1.2rem;
-  }
-  .card h3 { color: var(--accent); font-size: 1.15rem; margin-bottom: 0.4rem; }
-  .card p { color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
-  ul.bullets { list-style: none; display: grid; gap: 0.85rem; margin-top: 0.6rem; }
-  ul.bullets li {
-    font-size: clamp(1rem, 3.5vw, 1.4rem); padding-left: 1.4rem; position: relative; line-height: 1.4;
-  }
-  ul.bullets li::before { content: "→"; position: absolute; left: 0; color: var(--accent); font-weight: bold; }
-  .kpi { font-size: clamp(3.2rem, 12vw, 6.5rem); font-weight: 800; color: var(--accent); line-height: 1; margin-bottom: 0.4rem; }
-  #progress { position: fixed; bottom: 0; left: 0; height: 4px; background: var(--accent); transition: width 0.3s ease; }
-  #counter { position: fixed; bottom: 14px; right: 18px; font-size: 0.85rem; color: var(--muted); }
-  #editBtn {
-    position: fixed; top: 14px; right: 16px; z-index: 20;
-    background: var(--card); color: var(--muted); border: 1px solid var(--border);
-    padding: 6px 12px; border-radius: 8px; font-size: 0.8rem; flex: none;
-  }
+:root{--bg:#090b12;--fg:#f4f5fb;--muted:#a8adbf;--accent:#8d7cff;--panel:rgba(18,21,34,.88)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{user-select:none;-webkit-user-select:none;touch-action:pan-y}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 75% 15%,#29234b 0,transparent 42%),linear-gradient(135deg,#090b12,#111629)}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent)}
+#slide{position:absolute;inset:0;padding:clamp(24px,5vw,76px);display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.4vh,28px);opacity:1;transform:translateX(0);transition:opacity .28s ease,transform .38s cubic-bezier(.2,.8,.2,1);z-index:1}
+#slide.out-next{opacity:0;transform:translateX(-4vw)}#slide.out-prev{opacity:0;transform:translateX(4vw)}
+.eyebrow{font-size:clamp(11px,1.15vw,15px);letter-spacing:.2em;text-transform:uppercase;color:var(--accent);font-weight:750}
+h1,h2,p{margin:0}h1{font-size:clamp(42px,8vw,112px);line-height:.98;letter-spacing:-.055em;max-width:1100px}h2{font-size:clamp(32px,5vw,68px);line-height:1.02;letter-spacing:-.045em;max-width:1100px}
+.subtitle{font-size:clamp(18px,2.1vw,28px);line-height:1.4;color:#c5c9d8;max-width:850px}
+.body{font-size:clamp(17px,1.65vw,23px);line-height:1.5;color:#e3e5ee;max-width:1000px}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:clamp(12px,2vw,24px);width:100%;max-width:1200px}
+.item{padding:clamp(16px,2vw,26px);border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.055);border-radius:18px;min-width:0}
+.item strong{display:block;font-size:clamp(18px,2vw,27px);margin-bottom:8px}.item p{font-size:clamp(15px,1.35vw,19px);color:#c6cada;line-height:1.45}
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr);align-items:center;gap:clamp(24px,4vw,60px);width:100%;max-width:1400px}
+.copy{display:flex;flex-direction:column;gap:18px;min-width:0}
+.visual{width:100%;height:min(58vh,600px);object-fit:cover;border-radius:22px;border:1px solid rgba(255,255,255,.15);background:#171a28;box-shadow:0 24px 80px #0007}
+.full-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;opacity:.38}
+.overlay{position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,9,16,.96),rgba(7,9,16,.62) 58%,rgba(7,9,16,.18));z-index:-1}
+.quote{font-size:clamp(28px,4.6vw,62px);line-height:1.16;letter-spacing:-.035em;max-width:1100px}
+.caption{font-size:14px;color:var(--muted)}
+#hud{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:14px;padding:18px clamp(18px,4vw,48px);background:linear-gradient(transparent,rgba(4,5,10,.75));color:#d5d7e2;font-size:13px}
+#progress{height:3px;background:#ffffff25;flex:1;border-radius:9px;overflow:hidden}#bar{height:100%;width:0;background:var(--accent);transition:width .25s}
+#counter{font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
+#hint{position:absolute;right:clamp(18px,4vw,48px);top:20px;z-index:5;color:#c3c6d3;font-size:12px;opacity:.7}
+#start,#error{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(5,7,13,.9);backdrop-filter:blur(16px)}
+.dialog{width:min(560px,100%);padding:30px;border:1px solid #ffffff24;border-radius:24px;background:#141827;box-shadow:0 25px 100px #0009}
+.dialog h2{font-size:30px;margin-bottom:12px}.dialog p{color:#b9bfd0;line-height:1.5;margin:8px 0 20px}
+button,.filelabel{border:0;border-radius:12px;padding:13px 18px;background:var(--accent);color:white;font-weight:700;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.secondary,.filelabel.secondary{background:#ffffff14;border:1px solid #ffffff24}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}input[type=file]{display:none}
+#toast{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:8;padding:10px 15px;border-radius:12px;background:#191e30;color:#fff;display:none}
+@media(max-width:760px){#slide{padding:28px 24px 70px}.split{grid-template-columns:1fr;gap:18px}.visual{height:28vh;max-height:250px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.item{padding:14px}.item strong{font-size:17px}.item p{font-size:14px}#hint{display:none}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.grid:has(.item:nth-child(3)){grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-
-<div id="loader">
-  <h2>Wklej JSON z Locally AI</h2>
-  <p>Skopiuj całą odpowiedź modelu Qwen i wklej poniżej. Dotyk: 1 palec = dalej, 2 palce = wstecz.</p>
-  <textarea id="raw" placeholder='{"accent":"#38BDF8","slides":[...]}'></textarea>
-  <div id="err"></div>
-  <div class="btns">
-    <button class="btn-primary" onclick="loadFromBox()">▶ Start</button>
-    <button class="btn-sec" onclick="exportHTML()">⬇ Zapisz plik</button>
-  </div>
+<div id="stage" aria-label="Presentation">
+  <div id="slide"></div>
+  <div id="hint">LPM: dalej · PPM: wstecz · Spacja: dalej</div>
+  <div id="toast"></div>
+  <div id="hud"><span id="deck-title">Presentation</span><div id="progress"><div id="bar"></div></div><span id="counter">0 / 0</span></div>
 </div>
-
-<button id="editBtn" onclick="openLoader()" style="display:none">JSON</button>
-<div id="deck"></div>
-<div id="progress"></div>
-<div id="counter"></div>
-
+<div id="start">
+ <div class="dialog">
+  <div class="eyebrow">OFFLINE PRESENTATION PLAYER</div>
+  <h2>Presentation Engine</h2>
+  <p>Wczytaj plik JSON wygenerowany przez Qwen. Silnik renderuje slajdy lokalnie; obrazy pobierane są z podanych adresów internetowych.</p>
+  <label class="filelabel" for="jsonfile">Wczytaj prezentację JSON</label>
+  <input id="jsonfile" type="file" accept=".json,application/json">
+  <div class="actions"><button class="secondary" id="demo">Uruchom prezentację demonstracyjną</button></div>
+  <p style="font-size:12px;margin:18px 0 0">Sterowanie: lewy klik / spacja / jeden palec = następny slajd. Prawy klik / dwa palce = poprzedni.</p>
+ </div>
+</div>
+<div id="error" style="display:none">
+ <div class="dialog"><h2>Nie udało się wczytać prezentacji</h2><p id="error-text"></p><div class="actions"><button id="retry">Wróć</button></div></div>
+</div>
 <script>
-const EMBEDDED = /*__DATA__*/null/*__END__*/;
-let slides = [];
-let idx = 0;
-
-function extractJSON(str) {
-  const start = str.indexOf('{');
-  const end = str.lastIndexOf('}');
-  if (start === -1 || end === -1) throw new Error('Nie znaleziono nawiasów { } z danymi JSON.');
-  return JSON.parse(str.slice(start, end + 1));
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const slideEl=$("slide"), startEl=$("start"), errorEl=$("error");
+let deck=null,index=0,touchStart=null,touchMoved=false;
+const escapeHTML = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function safeUrl(url){
+  try{const u=new URL(url,location.href);return ["https:","http:"].includes(u.protocol)?u.href:null}catch{return null}
 }
-
-function loadFromBox() {
-  const err = document.getElementById('err');
-  err.textContent = '';
-  try {
-    const data = extractJSON(document.getElementById('raw').value);
-    render(data);
-    document.getElementById('loader').style.display = 'none';
-    document.getElementById('editBtn').style.display = 'block';
-  } catch (e) {
-    err.textContent = 'Błąd JSON (sprawdź czy Qwen nie uciął końca): ' + e.message;
-  }
+function imageMarkup(url,alt="",cls="visual"){
+  const safe=safeUrl(url);return safe?`<img class="${cls}" src="${escapeHTML(safe)}" alt="${escapeHTML(alt)}" referrerpolicy="no-referrer" loading="eager">`:"";
 }
-
-function openLoader() {
-  document.getElementById('loader').style.display = 'flex';
+function render(){
+ if(!deck)return;
+ const s=deck.slides[index],layout=s.layout||"title";
+ let html="";
+ const title=s.title||"",subtitle=s.subtitle||"",text=s.text||"";
+ const eyebrow=s.eyebrow||deck.title||"";
+ const titleTag=index===0?"h1":"h2";
+ const heading=title?`<${titleTag}>${escapeHTML(title)}</${titleTag}>`:"";
+ const sub=subtitle?`<p class="subtitle">${escapeHTML(subtitle)}</p>`:"";
+ const body=text?`<p class="body">${escapeHTML(text)}</p>`:"";
+ const points=Array.isArray(s.points)?s.points:[];
+ const cards=Array.isArray(s.cards)?s.cards:[];
+ const list=points.length?`<div class="grid" style="--cols:${Math.min(3,points.length)}">${points.map(p=>`<div class="item"><strong>${escapeHTML(typeof p==="string"?p:p.title||"")}</strong>${typeof p==="object"&&p.text?`<p>${escapeHTML(p.text)}</p>`:""}</div>`).join("")}</div>`:"";
+ const cardGrid=cards.length?`<div class="grid" style="--cols:${Math.min(3,cards.length)}">${cards.map(c=>`<div class="item"><strong>${escapeHTML(c.title||"")}</strong><p>${escapeHTML(c.text||"")}</p></div>`).join("")}</div>`:"";
+ const img=s.image?imageMarkup(s.image,s.image_alt||title):"";
+ switch(layout){
+  case "title": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}${img}`;break;
+  case "section": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}`;break;
+  case "bullets": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${list||cardGrid||body}`;break;
+  case "cards": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${cardGrid||list}`;break;
+  case "image": html=`${img}<div class="overlay"></div><div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}`;break;
+  case "split": html=`<div class="split"><div class="copy"><div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}${list||cardGrid}</div>${img||""}</div>`;break;
+  case "quote": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div><blockquote class="quote">“${escapeHTML(s.quote||text||title)}”</blockquote>${s.attribution?`<p class="subtitle">${escapeHTML(s.attribution)}</p>`:""}`;break;
+  case "stat": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}<div class="grid" style="--cols:${Math.min(3,cards.length||points.length||1)}">${(cards.length?cards:points).map(c=>`<div class="item"><strong style="font-size:clamp(30px,5vw,64px)">${escapeHTML(c.value||c.title||c)}</strong><p>${escapeHTML(c.label||c.text||"")}</p></div>`).join("")}</div>${sub}`;break;
+  case "end": html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}`;break;
+  default: html=`<div class="eyebrow">${escapeHTML(eyebrow)}</div>${heading}${sub}${body}${list||cardGrid}${img}`;
+ }
+ slideEl.innerHTML=html;
+ $("deck-title").textContent=deck.title||"Presentation";
+ $("counter").textContent=`${index+1} / ${deck.slides.length}`;
+ $("bar").style.width=`${((index+1)/deck.slides.length)*100}%`;
+ document.title=`${title||deck.title} — ${index+1}/${deck.slides.length}`;
 }
-
-function exportHTML() {
-  try {
-    const data = extractJSON(document.getElementById('raw').value);
-    const html = document.documentElement.outerHTML.replace(
-      /\/\*__DATA__\*\/.*?\/\*__END__\*\//s,
-      `/*__DATA__*/${JSON.stringify(data)}/*__END__*/`
-    );
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['<!DOCTYPE html>\n' + html], { type: 'text/html' }));
-    a.download = 'prezentacja.html';
-    a.click();
-  } catch (e) {
-    document.getElementById('err').textContent = 'Najpierw wklej poprawny JSON: ' + e.message;
-  }
+function go(dir){
+ if(!deck)return;
+ const next=Math.max(0,Math.min(deck.slides.length-1,index+dir));
+ if(next===index){toast(dir>0?"To ostatni slajd":"To pierwszy slajd");return}
+ slideEl.className=dir>0?"out-next":"out-prev";
+ setTimeout(()=>{index=next;render();slideEl.className="";},120);
 }
-
-function render(data) {
-  slides = data.slides || [];
-  idx = 0;
-  if (data.accent) document.documentElement.style.setProperty('--accent', data.accent);
-  const deck = document.getElementById('deck');
-  deck.innerHTML = slides.map((s, i) => {
-    const tag = s.tag ? `<div class="tag">${s.tag}</div>` : '';
-    const title = `<h1>${s.title || ''}</h1>`;
-    let body = '';
-    if (s.type === 'cover') {
-      body = `${tag}${title}<p class="lead">${s.subtitle || ''}</p>`;
-    } else if (s.type === 'kpi') {
-      body = `${tag}<div class="kpi">${s.kpi || ''}</div>${title}<p class="lead">${s.text || ''}</p>`;
-    } else if (s.type === 'cards') {
-      const cards = (s.cards || []).map(c => `<div class="card"><h3>${c.title}</h3><p>${c.text}</p></div>`).join('');
-      body = `${tag}${title}<div class="cards">${cards}</div>`;
-    } else {
-      const list = (s.bullets || []).map(b => `<li>${b}</li>`).join('');
-      body = `${tag}${title}${s.text ? `<p class="lead">${s.text}</p>` : ''}<ul class="bullets">${list}</ul>`;
-    }
-    return `<section class="slide ${i === 0 ? 'active' : ''}">${body}</section>`;
-  }).join('');
-  updateUI();
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.style.display="none",1300)}
+function validate(data){
+ if(!data||typeof data!=="object"||!Array.isArray(data.slides)||!data.slides.length)throw Error("JSON musi zawierać tablicę slides z co najmniej jednym slajdem.");
+ if(data.slides.length>60)throw Error("Maksymalna liczba slajdów to 60.");
+ data.slides.forEach((s,i)=>{if(!s||typeof s!=="object")throw Error(`Slajd ${i+1} nie jest obiektem.`);if(!s.title&&!s.text&&!s.quote)throw Error(`Slajd ${i+1} nie ma treści.`)});
+ return data;
 }
-
-function go(step) {
-  const els = document.querySelectorAll('.slide');
-  if (!els.length) return;
-  els[idx].classList.remove('active');
-  idx = Math.max(0, Math.min(els.length - 1, idx + step));
-  els[idx].classList.add('active');
-  updateUI();
-}
-
-function updateUI() {
-  document.getElementById('counter').textContent = `${idx + 1} / ${slides.length}`;
-  document.getElementById('progress').style.width = `${((idx + 1) / slides.length) * 100}%`;
-}
-
-// Mysz
-window.addEventListener('mousedown', e => {
-  if (document.getElementById('loader').style.display !== 'none' || e.target.id === 'editBtn') return;
-  if (e.button === 0) go(1);
-  if (e.button === 2) go(-1);
-});
-window.addEventListener('contextmenu', e => e.preventDefault());
-
-// Klawiatura
-window.addEventListener('keydown', e => {
-  if (document.getElementById('loader').style.display !== 'none') return;
-  if (['Space', 'ArrowRight', 'Enter'].includes(e.code)) { e.preventDefault(); go(1); }
-  if (['ArrowLeft', 'Backspace'].includes(e.code)) { e.preventDefault(); go(-1); }
-});
-
-// Dotyk (1 palec = dalej, 2 palce = wstecz)
-let touchHandled = false;
-window.addEventListener('touchstart', e => {
-  if (document.getElementById('loader').style.display !== 'none') return;
-  if (e.touches.length === 2) { touchHandled = true; go(-1); }
-  else if (e.touches.length === 1) { touchHandled = false; }
-}, { passive: true });
-window.addEventListener('touchend', e => {
-  if (document.getElementById('loader').style.display !== 'none' || e.target.id === 'editBtn') return;
-  if (!touchHandled && e.changedTouches.length === 1 && e.touches.length === 0) {
-    e.preventDefault();
-    go(1);
-  }
-});
-
-if (EMBEDDED) {
-  document.getElementById('loader').style.display = 'none';
-  document.getElementById('editBtn').style.display = 'block';
-  render(EMBEDDED);
-}
+function load(data){try{deck=validate(data);index=0;render();startEl.style.display="none";errorEl.style.display="none";}catch(e){$("error-text").textContent=e.message;errorEl.style.display="flex";}}
+$("jsonfile").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{load(JSON.parse(await f.text()))}catch(err){$("error-text").textContent="Błędny JSON: "+err.message;errorEl.style.display="flex"}e.target.value=""});
+$("retry").onclick=()=>{errorEl.style.display="none";startEl.style.display="flex"};
+$("demo").onclick=()=>load({title:"Przykładowa prezentacja",theme:"midnight editorial",slides:[
+{layout:"title",eyebrow:"DEMO / PRESENTATION ENGINE",title:"Od pomysłu do opowieści",subtitle:"Silnik prezentacji sterowany plikiem JSON.",image:"https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1600"},
+{layout:"section",eyebrow:"01 — STRUKTURA",title:"Każdy slajd ma jeden cel",text:"Dobra prezentacja prowadzi odbiorcę przez logiczną sekwencję: kontekst, problem, dowody, wnioski i działanie."},
+{layout:"cards",eyebrow:"02 — KLUCZOWE ELEMENTY",title:"Czytelność ponad nadmiar",cards:[{title:"Hierarchia",text:"Jeden mocny nagłówek i krótki tekst."},{title:"Obraz",text:"Fotografia wspiera przekaz, nie jest dekoracją."},{title:"Rytm",text:"Zmiana układów utrzymuje uwagę."}]},
+{layout:"split",eyebrow:"03 — OBRAZ",title:"Wizualna narracja",text:"Slajd dzielony pozwala połączyć konkretną myśl z obrazem, który ją wzmacnia.",image:"https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200"},
+{layout:"quote",eyebrow:"04 — ZASADA",quote:"Nie pokazuj wszystkiego, co wiesz. Pokaż to, co odbiorca powinien zapamiętać.",attribution:"Zasada projektowania prezentacji"},
+{layout:"end",eyebrow:"PODSUMOWANIE",title:"Dziękuję",subtitle:"Kliknij lub naciśnij spację, aby przejść ponownie przez prezentację."}
+]});
+document.addEventListener("keydown",e=>{if(e.code==="Space"||e.code==="ArrowRight"||e.code==="PageDown"){e.preventDefault();go(1)}else if(e.code==="ArrowLeft"||e.code==="PageUp"||e.code==="Backspace"){e.preventDefault();go(-1)}else if(e.key==="Home"&&deck){index=0;render()}else if(e.key==="End"&&deck){index=deck.slides.length-1;render()}else if(e.key==="f"||e.key==="F"){if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()}});
+document.addEventListener("contextmenu",e=>e.preventDefault());
+$("stage").addEventListener("mousedown",e=>{if(!deck)return;if(e.button===0)go(1);else if(e.button===2)go(-1)});
+$("stage").addEventListener("touchstart",e=>{if(!deck)return;touchStart={x:e.changedTouches[0].clientX,y:e.changedTouches[0].clientY,count:e.touches.length};touchMoved=false},{passive:true});
+$("stage").addEventListener("touchend",e=>{if(!deck||!touchStart)return;const count=touchStart.count;if(count===1)go(1);else if(count>=2)go(-1);touchStart=null},{passive:true});
+})();
 </script>
 </body>
 </html>
